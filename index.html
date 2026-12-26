@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eeede8"><title>Квартира 62,2 · Студия интерьера</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23273730' rx='8'/%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M6 22V10L16 5l10 5v12l-10 5zM6 10l10 5 10-5M16 15v12'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="view" aria-label="Интерактивная модель квартиры"></canvas>
+<header><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 25V10L18 2l15 8v15l-15 8zM3 10l15 8 15-8M18 18v15M10 14v7l8 4 8-4v-7"/></svg><div>Квартира 62,2 <small>СТУДИЯ ИНТЕРЬЕРА</small></div></div>
+<div class="bar"><button id="undo" data-i="undo" title="Отменить" disabled></button><button id="redo" data-i="redo" title="Повторить" disabled></button><i></i><button id="open" data-i="open" title="Открыть проект JSON"><span>Открыть</span></button><button id="save" data-i="save" title="Сохранить проект JSON"><span>Сохранить</span></button><button id="photo" class="dark" data-i="photo" title="Скачать фото PNG"><span>Фото</span></button></div></header>
+<nav class="bar"><button id="rooms" data-i="plan">Виды</button><button id="layers" data-i="layers" title="Список объектов">Сцена</button><button id="objects" data-i="sofa">Мебель</button><button id="walls" data-i="wall">Стены</button><button id="sun" data-i="sun">Свет</button><i></i><button id="help" data-i="help">Помощь</button></nav>
+<aside hidden><div class="headline"><strong id="title"></strong><button id="close" data-i="x" title="Закрыть"></button></div><div id="body"></div></aside>
+<div id="touch" hidden><button data-code="KeyW">↑</button><button data-code="KeyA">←</button><button data-code="KeyS">↓</button><button data-code="KeyD">→</button></div>
+<div class="bar" id="controls"><button id="walk" data-i="walk" title="Войти в квартиру">Войти</button><i></i><button id="home" data-i="cube" title="Общий вид"></button><button id="flat" data-i="plan" title="Вид сверху"></button><i></i><button id="minus" data-i="minus" title="Отдалить"></button><button id="plus" data-i="plus" title="Приблизить"></button></div>
+<footer><div class="bar" id="modes"><button data-mode="0">Черновая</button><button data-mode="1" class="active">Preview</button><button data-mode="2">Полная</button></div></footer>
+<div id="hint" role="status"></div>
+<div id="loading"><div class="loader"></div><b>Квартира 62,2 м²</b><span id="status">Загружаем модель</span></div>
+<input type="file" id="json" accept=".json,application/json" hidden><input type="file" id="image" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="model" accept=".glb" hidden>
+<script type="module" src="app.js"></script>
+</body></html>
