@@ -81,7 +81,7 @@ function channelsFor(base){
     channelJobs.delete(base);console.warn('Не удалось рассчитать рельеф материала',error);resolve(null)
    }
   }
-  setTimeout(bake,40)
+  if(base.fullImage)base.fullImage.then(bake);else setTimeout(bake,40)
  });
  channelJobs.set(base,job);return job
 }

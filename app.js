@@ -4,7 +4,7 @@ import {GLTFLoader} from './GLTFLoader.js';
 import {createPhysics} from './physics.js';
 import {createGizmo} from './gizmo.js';
 import {createHighlight} from './highlight.js';
-import {illumination,addChannels} from './shading.js?v=22';
+import {illumination,addChannels} from './shading.js?v=23';
 import {assembly,adjust,extraBoxes} from './hardware.js';
 import {ikea,fetchIkea} from './ikea.js';
 import {catalog} from './catalog.js';
@@ -72,10 +72,27 @@ function frame(){
  eye.aspect=a;eye.updateProjectionMatrix();eye.rotation.set(pitch,heading,0,'YXZ');eye.updateMatrixWorld();dirty=true
 }
 addEventListener('resize',frame);
-const loader=new T.TextureLoader();
+// Tiny local previews remain visible until the original image has decoded.
+const samples=JSON.parse($('swatches').textContent), neutral=document.createElement('canvas');
+neutral.width=neutral.height=2;
+const white=neutral.getContext('2d');white.fillStyle='#fffcf8';white.fillRect(0,0,2,2);
 function texture(url,size=1){
  const id=url+'|'+size;if(textures.has(id))return textures.get(id);
- let tex=loader.load(url,()=>dirty=true,undefined,()=>say('Не удалось открыть текстуру'));tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;tex.repeat.setScalar(size);textures.set(id,tex);return tex
+ const tex=new T.Texture(neutral);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;
+ tex.anisotropy=4;tex.repeat.setScalar(size);tex.needsUpdate=true;textures.set(id,tex);
+ const sample=url.startsWith('data:')?null:samples[url.split('/').pop()];
+ let full=false;
+ function swap(pic){
+  tex.dispose();tex.image=pic;tex.needsUpdate=true;dirty=true
+ }
+ if(sample){const img=new Image();img.onload=()=>{if(!full)swap(img)};img.src=sample}
+ tex.fullImage=new Promise(resolve=>{
+  const original=new Image();
+  original.onload=()=>{full=true;swap(original);resolve()};
+  original.onerror=()=>{say(sample?'Для одной из поверхностей используется миниатюра':'Не удалось открыть текстуру');resolve()};
+  original.src=url
+ });
+ return tex
 }
 const jpg=n=>'./'+n+'.jpg';
 function materialLibrary(){
@@ -587,8 +604,27 @@ function tick(t){
  if(dirty){draw(t);dirty=false}
  requestAnimationFrame(tick)
 }
+async function modelData(){
+ const r=await fetch('./mesh.bin?v=22');if(!r.ok)throw Error('Геометрия · HTTP '+r.status);
+ if(!r.body?.getReader)return r.arrayBuffer();
+ const total=Number(r.headers.get('Content-Length')),bar=$('progressBar'),reader=r.body.getReader(),pieces=[];
+ let size=0;
+ while(true){
+  const {done,value}=await reader.read();if(done)break;
+  size+=value.byteLength;pieces.push(value);
+  if(total>0)bar.value=Math.min(.99,size/total);
+  $('status').textContent='Загружено '+(size/1048576).toFixed(1).replace('.',',')+' МБ'+(total>0?' · '+Math.floor(100*bar.value)+' %':'')
+ }
+ bar.value=1;$('status').textContent='Подготавливаем сцену';
+ return new Blob(pieces).arrayBuffer()
+}
 async function start(){
- const [info,raw,engine]=await Promise.all([fetch('./scene.json?v=22').then(r=>r.json()),fetch('./mesh.bin?v=22').then(r=>r.arrayBuffer()),createPhysics()]);
+ $('status').textContent='Загружаем модель';
+
+ const [info,raw,engine]=await Promise.all([fetch('./scene.json?v=22').then(r=>{if(!r.ok)throw Error('Сцена · HTTP '+r.status);return r.json()}).then(info=>{
+  for(const name of new Set(Object.values(info.mats).map(o=>o.t).filter(Boolean)))texture(jpg(name));
+  return info
+ }),modelData(),createPhysics()]);
  phy=engine;db=info;$('status').textContent='Готовим материалы и физику';
  const buf=new Uint8Array(raw)[0]===31?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():raw;
  materialLibrary();addChannels(mats,()=>dirty=true);
@@ -602,4 +638,5 @@ async function start(){
  if(startRoom>=0)mode=2;
  refresh(true);ready=true;if(startRoom>=0)enter(startRoom);draw();$('loading').hidden=true;requestAnimationFrame(tick);
 }
-start().catch(e=>{console.error(e);$('status').textContent='Ошибка загрузки. '+e.message});
+$('retry').onclick=()=>location.reload();
+start().catch(e=>{console.error(e);$('progressBar').hidden=true;$('retry').hidden=false;$('status').textContent='Ошибка загрузки. '+e.message});
