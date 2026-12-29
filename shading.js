@@ -1,39 +1,107 @@
 import * as T from './three.module.min.js';
-// Derive linear micro-height, tangent-space normal and ORM channels from matching albedo.
-// Baked ORM follows glTF's R=occlusion G=roughness B=metalness convention.
+
+// Linear sRGB luminance. Profiles give the local contrast knee, slope,
+// occlusion and polish. Dyed cloth has stronger relief than a polished vein.
+const linear=Float32Array.from({length:256},(_,i)=>i<=10?i/3294.6:((i/255+.055)/1.055)**2.4);
+const profiles={
+ boucle:[.25,.62,.44,.12],linen:[.22,.46,.32,.11],
+ oak:[.042,.16,.22,.21],walnut:[.034,.17,.23,.22],parquet:[.09,.12,.19,.16],
+ stone:[.065,.14,.18,.16],marble:[.19,.04,.07,.095],wall:[.17,.085,.09,.08]
+};
+const channelJobs=new WeakMap(),recentMaps=new Map();
+
+function bakeChannels(image,src){
+ const mobile=globalThis.matchMedia?.('(pointer:coarse)').matches;
+ const n=mobile?256:512,mask=n-1,k=n/128,count=n*n;
+ const kind=!src.startsWith('data:')&&src.match(/(?:^|\/)(boucle|linen|oak|walnut|parquet|stone|marble)\.jpg(?:[?#]|$)/i);
+ const [knee,slope,occlusion,polish]=profiles[kind?kind[1].toLowerCase():'wall'];
+ const cv=document.createElement('canvas');cv.width=cv.height=n;
+ const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,n,n);
+ const pixels=ctx.getImageData(0,0,n,n).data;cv.width=cv.height=1;
+ const luminance=new Float32Array(count),h=new Float32Array(count),height=new Uint8Array(count);
+ const normal=new Uint8Array(count*4),orm=new Uint8Array(count*4);
+ for(let i=0,j=0;i<count;i++,j+=4){
+  const L=.2126*linear[pixels[j]]+.7152*linear[pixels[j+1]]+.0722*linear[pixels[j+2]];
+  luminance[i]=.5+(L-.5)*(pixels[j+3]/255);
+ }
+ // Reject large colour gradients and softly limit high-contrast ink on uploaded images.
+ const threshold=knee*(mobile ? .72 : 1),strength=slope*(mobile ? .85 : 1);
+ for(let y=0;y<n;y++){
+  const row=y*n,up=((y-k)&mask)*n,down=((y+k)&mask)*n;
+  for(let x=0;x<n;x++){
+   const i=row+x,d=luminance[i]-.25*(luminance[row+((x-k)&mask)]+luminance[row+((x+k)&mask)]+luminance[up+x]+luminance[down+x]);
+   h[i]=d/(threshold+Math.abs(d));
+  }
+ }
+ for(let y=0;y<n;y++){
+  const row=y*n,up=((y-1)&mask)*n,down=((y+1)&mask)*n;
+  for(let x=0;x<n;x++){
+   const i=row+x,j=i*4,dx=(h[row+((x-1)&mask)]-h[row+((x+1)&mask)])*strength,dy=(h[down+x]-h[up+x])*strength;
+   const f=127.5/Math.sqrt(1+dx*dx+dy*dy);
+   normal[j]=128+dx*f;normal[j+1]=128+dy*f;normal[j+2]=128+f;normal[j+3]=255;
+   // ORM is a multiplier. A flat patch preserves every material's authored factors.
+   orm[j]=255.5+255*occlusion*Math.min(0,h[i]);orm[j+1]=255.5-255*polish*Math.max(0,h[i]);
+   orm[j+2]=orm[j+3]=255;height[i]=128+127.5*h[i];
+  }
+ }
+ function data(bytes,format=T.RGBAFormat){
+  const t=new T.DataTexture(bytes,n,n,format);
+  t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;
+  return t;
+ }
+ return [data(normal),data(orm),data(height,T.RedFormat)];
+}
+
+function channelsFor(base){
+ if(channelJobs.has(base))return channelJobs.get(base);
+ const job=new Promise(resolve=>{
+  let tries=0;
+  function bake(){
+   const image=base.image;
+   if(!image||image.complete===false){
+    if(tries++<180){setTimeout(bake,150);return}
+    channelJobs.delete(base);resolve(null);return
+   }
+   try{
+    // One pixel source for repeated edits to a wall's tint and pattern scale.
+    // Cloned samplers keep their own UV transform and share the GPU texture.
+    const src=image.currentSrc||image.src||'';
+    const maps=(src&&recentMaps.get(src))||bakeChannels(image,src);
+    if(src){
+     recentMaps.delete(src);recentMaps.set(src,maps);
+     if(recentMaps.size>8)recentMaps.delete(recentMaps.keys().next().value);
+    }
+    resolve(maps.map(template=>{
+     const t=template.clone();
+     t.flipY=base.flipY;t.wrapS=base.wrapS;t.wrapT=base.wrapT;t.channel=base.channel;
+     t.repeat.copy(base.repeat);t.offset.copy(base.offset);t.center.copy(base.center);t.rotation=base.rotation;
+     return t
+    }));
+   }catch(error){
+    channelJobs.delete(base);console.warn('Не удалось рассчитать рельеф материала',error);resolve(null)
+   }
+  }
+  setTimeout(bake,40)
+ });
+ channelJobs.set(base,job);return job
+}
+
 export function addChannels(mats,onload){
  const byMap=new Map();
  for(const [key,m] of Object.entries(mats)){
   if(!m.map||key==='art')continue;
   if(!byMap.has(m.map))byMap.set(m.map,[]);byMap.get(m.map).push(m)
  }
- for(const [base,materials] of byMap){
-  let tries=0;
-  const bake=()=>{
-   if(!base.image){if(tries++<180)setTimeout(bake,150);return}
-   const size=512,cv=document.createElement('canvas');cv.width=cv.height=size;
-   const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(base.image,0,0,size,size);
-   const albedo=ctx.getImageData(0,0,size,size).data,H=new Float32Array(size*size),normal=new Uint8Array(albedo.length),orm=normal.slice(),height=normal.slice();
-   const cloth=/linen|boucle/.test(base.image.src),marble=base.image.src.includes('marble');
-   for(let i=0;i<H.length;i++)H[i]=(albedo[4*i]*.2126+albedo[4*i+1]*.7152+albedo[4*i+2]*.0722)/255;
-   const at=(x,y)=>H[(x&511)+((y&511)<<9)];
-   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    let i=y*size+x,j=i*4,amp=cloth?2.45:marble?.32:.93;
-    const dx=(at(x-1,y)-at(x+1,y))*amp,dy=(at(x,y+1)-at(x,y-1))*amp,f=127.5/Math.hypot(dx,dy,1);
-    const relief=at(x,y)-(at(x-4,y)+at(x+4,y)+at(x,y-4)+at(x,y+4))*.25;
-    normal[j]=128+dx*f;normal[j+1]=128+dy*f;normal[j+2]=Math.min(255,128+f);
-    orm[j]=Math.max(145,255+Math.min(0,relief)*196);orm[j+1]=T.MathUtils.clamp((materials[0].roughness-.27*relief)*255,25,253);orm[j+2]=0;
-    height[j]=height[j+1]=height[j+2]=T.MathUtils.clamp(128+254*relief,0,255);normal[j+3]=orm[j+3]=height[j+3]=255;
-   }
-   function map(p){const t=new T.DataTexture(p,size,size);t.wrapS=t.wrapT=T.RepeatWrapping;t.flipY=true;t.repeat.copy(base.repeat);t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t}
-   const N=map(normal),O=map(orm),D=map(height);
-   for(const m of materials){
-    m.normalMap=N;m.roughnessMap=m.metalnessMap=m.aoMap=O;m.roughness=m.metalness=1;m.aoMapIntensity=.59;m.bumpMap=null;
-    m.userData.heightMap=D;m.needsUpdate=true;
-    if(cloth&&m.normalScale)m.normalScale.set(.74,.74)
-   }onload()
-  };setTimeout(bake,70)
- }
+ for(const [base,materials] of byMap)channelsFor(base).then(maps=>{
+  if(!maps)return;
+  const [normal,orm,height]=maps;
+  for(const m of materials){
+   if(m.map!==base||m.normalMap===normal&&m.roughnessMap===orm)continue;
+   m.normalMap=normal;m.roughnessMap=m.metalnessMap=m.aoMap=orm;m.aoMapIntensity=.59;
+   m.bumpMap=null;m.userData.heightMap=height;m.needsUpdate=true;
+  }
+  onload?.()
+ });
 }
 // One-bounce screen-space diffuse illumination with distance falloff and ambient occlusion.
 export function illumination(renderer){

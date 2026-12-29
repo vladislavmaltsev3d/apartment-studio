@@ -1,5 +1,25 @@
 # Квартира 62,2 м²
 
+[Открыть редактор](https://vladislavmaltsev3d.github.io/apartment-studio/) · [Альбом из 18 ракурсов](https://vladislavmaltsev3d.github.io/apartment-studio/gallery.html) · [Скачать весь проект](https://github.com/vladislavmaltsev3d/apartment-studio/archive/refs/heads/main.zip)
+
+<a href="https://vladislavmaltsev3d.github.io/apartment-studio/gallery.html"><img src="view-8.jpg" alt="Гостиная" width="32%"> <img src="view-35.jpg" alt="Детская" width="32%"> <img src="view-31.jpg" alt="Спальня" width="32%"></a>
+
+В [Studio.blend](https://vladislavmaltsev3d.github.io/apartment-studio/Studio.blend) пять сцен от плана до готового интерьера, 39 камер и упакованные текстуры. Откройте сцену «05 · Полная» в Blender 5.2 LTS. Вариант A использован для спален и лоджии. Вариант B доступен в альбоме для сравнения.
+
+| Материалы | Содержимое |
+| --- | --- |
+| [Preview.blend](Preview.blend) · [Architecture.zip](Architecture.zip) | Предпросмотр, план, исходная модель, черновая версия и расчёт размеров |
+| [Source.zip](Source.zip) | Скрипты Blender, веб-редактор, карты материалов, проверки, монитор и инструкция |
+| [Общие помещения](Cycles-living.zip) · [Спальни и лоджия](Cycles-rooms.zip) | 18 новых PNG из Cycles, 1080 × 1320 |
+| [План и исходные виды](References.zip) | План квартиры и 29 референсов дизайна |
+| [Antigravity](Antigravity.zip) · [ChatGPT](Concepts.zip) | Варианты A и B с локальной страницей сравнения, общие помещения и 10 концепций ChatGPT |
+| [Виды I](Views-1.zip) · [Виды II](Views-2.zip) · [Эскизы](Studies.zip) · [Первые рендеры](Cycles-v1.zip) | Архив этапов работы |
+| [Схема гостиной](passage.svg) | Диван с пледом 2114 × 940 мм, проход у стеллажа 750 мм, до витрины 834 мм |
+
+[Скачать отдельные файлы](https://vladislavmaltsev3d.github.io/apartment-studio/gallery.html#download) можно из альбома. Приложение загружает модель отдельно от архивов. Чтобы собрать проект заново, распакуйте Source.zip и Architecture.zip в одну папку и следуйте инструкции в Студия/Исходники/README.md.
+
+## Редактор
+
 Интерактивная модель квартиры в метрах. Размеры восстановлены по плану с площадями и визуализациям. Высота потолков принята равной 2,7 м. Для ремонта нужны реальные обмеры.
 
 Запустите локальный сервер в папке приложения командой `python3 -m http.server 8000 --bind 127.0.0.1` и откройте http://127.0.0.1:8000. Публикация через GitHub Pages из корня ветки main.
@@ -17,4 +37,4 @@
 
 Модели в разделе IKEA загружаются по выбору из [IKEA 3D Assembly Dataset](https://github.com/IKEA/IKEA3DAssemblyDataset) компании IKEA по лицензии [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Только некоммерческое использование. Модели не включены в поставку, в JSON сохраняется артикул. Для повторного открытия нужен интернет. Это отдельная подборка из шести моделей.
 
-Приложение использует Three.js (MIT, three-LICENSE.txt) и Rapier (Apache-2.0, rapier-LICENSE.txt). Расстановка и физика приблизительны. Геометрия и оформление интерьера реконструированы для просмотра, без публикации исходных фотографий.
+Приложение использует Three.js (MIT, three-LICENSE.txt) и Rapier (Apache-2.0, rapier-LICENSE.txt). Расстановка и физика приблизительны. Материалы и пропорции восстановлены визуально. Внешний двор за окнами условный. Результат в реальном времени отличается от рендера Cycles.

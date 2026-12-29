@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Альбом · Квартира 62,2 м²</title>
+<meta name="theme-color" content="#f6f5f0"><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:18px}body{margin:0 auto;width:min(1440px,92%);color:#253731;background:#f6f5f0;font:15px/1.5 system-ui,sans-serif}
+a,button{color:inherit;text-underline-offset:4px}a:hover{color:#8e543b}button{cursor:pointer;background:none;font:inherit;border:0;text-align:left}button:focus-visible,a:focus-visible{outline:2px solid #975933;outline-offset:3px}
+nav,.row,.actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav,.row{justify-content:space-between}
+nav{border-bottom:1px solid #c9cfc5;padding:20px 0;margin-bottom:clamp(22px,5vh,50px)}
+nav a{text-decoration:none;font-size:14px;font-weight:550}.logo{letter-spacing:-.7px;font-size:20px}h1,h2,h3,p{margin:0}
+h1,h2{font:400 clamp(36px,4.2vw,66px)/1.07 Georgia,serif;letter-spacing:-.04em}h2{font-size:clamp(30px,2.4vw,40px);text-wrap:balance}
+.kicker{font-size:11px;letter-spacing:.15em;font-weight:650;color:#67736c;text-transform:uppercase;margin-bottom:12px}
+#filters{display:flex;gap:7px;flex-wrap:wrap;padding:25px 0}
+#filters button,#sources button,.pill{font-size:14px;border:1px solid #c9cfc6;border-radius:30px;padding:8px 17px;text-align:center;text-decoration:none}
+#filters button:hover,#sources button:hover{border-color:#314a41}#filters [aria-pressed=true],#sources [aria-pressed=true],.pill{background:#274438;color:white;border-color:#274438}
+.pill:hover{color:white;background:#386151}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:38px 23px}.card{padding:0;display:block}
+.card img{width:100%;height:auto;display:block;aspect-ratio:9/11;object-fit:cover;border-radius:4px;transition:opacity .2s}.card:hover img{opacity:.9}.card h3{font-size:17px;font-weight:550;letter-spacing:-.035em}.card .row{margin-top:12px;gap:6px}.number{font-size:12px;color:#707e74;font-variant-numeric:tabular-nums}.card p,footer,p.note{font-size:14px;color:#667067}
+#download{margin:54px 0 0;padding-top:38px;border-top:1px solid #bcc6bc;display:grid;grid-template-columns:2fr 3fr;gap:40px}
+dl{margin:0}dt{font-weight:600;margin-bottom:10px}dd{margin:0 0 24px;display:flex;gap:12px 21px;flex-wrap:wrap}footer{margin:25px 0;padding-top:25px;border-top:1px solid #c9cfc5}
+dialog{background:#f6f5f0;border:0;padding:0;max-height:96dvh;max-width:min(97vw,1180px);border-radius:8px;color:inherit}dialog::backdrop{background:#111914d9}
+#viewer{display:grid;grid-template-columns:auto minmax(292px,380px);align-items:center}#image{width:min(59vw,72dvh);height:85dvh;object-fit:contain;background:#e8e6df;display:block}
+article{padding:clamp(22px,3vw,44px)}#close{position:absolute;right:13px;top:13px;border-radius:50%;background:#fff;width:38px;height:38px;line-height:33px;font-size:25px;text-align:center;z-index:2}
+#sources{display:flex;gap:7px;flex-wrap:wrap;margin:27px 0 14px}#sources button{padding:8px 13px}#label{margin-top:10px}
+#tour{display:inline-block;margin:26px 0 14px}#step{display:flex;align-items:center;gap:20px;margin-top:30px}
+#step button{border:1px solid #b2bdb2;border-radius:50%;width:43px;height:43px;font-size:22px;text-align:center}#save{font-size:13px}
+@media(max-width:850px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}#download{grid-template-columns:1fr;gap:24px}#viewer{display:block}#image{width:min(95vw,680px);height:54dvh}article{padding:18px}article h2{font-size:27px}#step{margin:0 0 0 auto;gap:8px}#step button{width:38px;height:38px}#sources{margin:13px 0 6px}#bottom{display:flex;align-items:center;gap:10px;margin-top:14px}#tour{margin:0}#label{margin-top:3px}#save{display:block;margin-top:12px}.kicker{margin-bottom:5px}}
+@media(max-width:560px){body{width:91%}.logo{font-size:16px}nav{gap:9px}nav .actions{gap:11px}nav a{font-size:13px}nav .pill,#filters button{padding:7px 12px;font-size:13px}.card h3{font-size:15px}.card p{font-size:13px}.card .number{display:none}#filters{padding:18px 0}#count{display:none}#grid{gap:22px 10px}.row{gap:9px}#image{height:48dvh}}
+</style></head>
+<body>
+<nav><a class="logo" href="./">Квартира 62,2 м²</a><div class="actions"><a href="#download">Файлы</a><a href="./" class="pill">Открыть 3D ↗</a></div></nav>
+<main><div class="kicker">18 ракурсов · Blender Cycles</div>
+<div class="row"><h1>Альбом интерьеров</h1><span id="count"></span></div>
+<p class="note" style="margin-top:13px">Выберите кадр, чтобы сравнить рендер с референсом или перейти в комнату.</p>
+<div id="filters" aria-label="Помещения"></div><section id="grid" aria-label="Ракурсы"></section>
+<section id="download"><div><p class="kicker">Материалы проекта</p><h2>Скачать файлы</h2><p style="margin-top:16px;max-width:390px">В Studio.blend собраны все пять сцен с упакованными текстурами. Размеры рассчитаны по плану с площадями. Высота потолков принята равной 2,70 м.</p></div>
+<dl>
+<dt>Модель и исходники</dt><dd><a download href="Studio.blend">Studio.blend</a><a download href="Preview.blend">Preview.blend</a><a download href="Architecture.zip">Архитектура и черновая</a><a download href="Source.zip">Исходный код</a><a href="passage.svg">Схема прохода</a></dd>
+<dt>Рендеры Blender · 1080 × 1320</dt><dd><a download href="Cycles-living.zip">Общие помещения · 8</a><a download href="Cycles-rooms.zip">Спальни и лоджия · 10</a></dd>
+<dt>Референсы и варианты оформления</dt><dd><a download href="References.zip">План и 29 ракурсов</a><a download href="Antigravity.zip">Antigravity · A и B</a><a download href="Concepts.zip">ChatGPT · 10 концепций</a></dd>
+<dt>Архив визуализаций</dt><dd><a download href="Views-1.zip">Аксонометрия I</a><a download href="Views-2.zip">Аксонометрия II</a><a download href="Studies.zip">Эскизы</a><a download href="Cycles-v1.zip">Первая версия</a></dd>
+</dl></section>
+</main><footer class="row"><a href="https://github.com/vladislavmaltsev3d/apartment-studio">Проект на GitHub ↗</a><a href="https://github.com/vladislavmaltsev3d/apartment-studio/archive/refs/heads/main.zip">Скачать весь проект ZIP ↓</a></footer>
+<dialog id="modal" aria-labelledby="room"><button id="close" aria-label="Закрыть">×</button><div id="viewer"><img id="image" alt=""><article>
+<p id="progress" class="kicker"></p><h2 id="room"></h2><p id="label"></p>
+<div id="sources"></div><p id="desc" class="note"></p>
+<div id="bottom"><a class="pill" id="tour">Войти в 3D ↗</a><div id="step"><button aria-label="Предыдущий кадр" id="prev">←</button><button aria-label="Следующий кадр" id="next">→</button></div></div>
+<a id="save" download>Сохранить кадр ↓</a></article></div></dialog>
+<script>
+const $=s=>document.getElementById(s),filters=['Все','Общие зоны','Спальня','Детская','Лоджия','Санузлы'];
+const shots=[
+[8,1,0,'Гостиная','Диван и ТВ-зона'],[9,1,1,'Столовая','Круглый стол у окна'],[4,1,2,'Кухня-ниша','Мойка и рабочая поверхность'],
+[31,2,7,'Спальня · 9,2 м²','Вид со стороны изножья'],[35,3,8,'Детская · 14,3 м²','Две кровати и окно'],[39,4,9,'Лоджия · 6 м²','Уголок для чтения'],
+[1,1,0,'Гостиная','Вид от окна'],[6,1,2,'Кухня-ниша','Вид в сторону столовой'],[11,1,4,'Коридор','Двери спален и стеллаж'],
+[32,2,7,'Спальня · 9,2 м²','От входа к окну'],[33,2,7,'Спальня · 9,2 м²','Шкаф и дверь'],[34,2,7,'Спальня · 9,2 м²','Изголовье и бра'],
+[36,3,8,'Детская · 14,3 м²','Два рабочих места'],[37,3,8,'Детская · 14,3 м²','Вид от стола'],[38,3,8,'Детская · 14,3 м²','Кровать с синим пледом'],
+[40,4,9,'Лоджия · 6 м²','Стойка у окна'],[19,5,5,'Ванная · 3,5 м²','Постирочная и ванна'],[26,5,6,'Санузел · 2,2 м²','Тумба и сантехника']];
+let current=0,mode=0,source=0,visible=shots;
+function btn(title,action,target,selected){
+ const b=document.createElement('button');b.textContent=title;b.onclick=action;target.append(b);
+ if(selected!==undefined)b.setAttribute('aria-pressed',String(selected));return b
+}
+function grid(k){
+ mode=k;visible=shots.filter(s=>!k||s[1]===k);
+ $('grid').replaceChildren();$('filters').replaceChildren();
+ filters.forEach((f,i)=>btn(f,()=>grid(i),$('filters'),i===k));$('count').textContent=visible.length+' / '+shots.length;
+ visible.forEach(([n,,r,room,label],i)=>{
+  const el=btn('',()=>{source=0;show(i);$('modal').showModal()},$('grid'));el.className='card';
+  el.innerHTML='<img loading="'+(i<3?'eager':'lazy')+'" src="view-'+n+'.jpg" alt="'+label+'"><div class="row"><h3>'+room+'</h3><span class="number">'+String(n).padStart(2,'0')+'</span></div><p>'+label+'</p>'
+ })
+}
+function show(index){
+ current=(index+visible.length)%visible.length;
+ const [n,,r,room,label]=visible[current],id=String(n-30).padStart(2,'0');
+ const options=[['Blender','view-'+n+'.jpg','Рендер полной сцены в Cycles. Камера '+n+'.']];
+ if(n<31)options.push(['Референс','ref-'+n+'.jpg','Исходная визуализация квартиры. Положение камеры оценено по перспективе.']);
+ else options.push(['Вариант A','a-'+id+'.jpg','Концепция Antigravity, по которой собран интерьер.'],['Вариант B','b-'+id+'.jpg','Альтернативная мебель от Antigravity. В 3D сохранён вариант A.']);
+ if(source>=options.length)source=0;
+ $('progress').textContent='Кадр '+(current+1)+' из '+visible.length;
+ $('label').textContent=label;$('room').textContent=room.replace(' м²',' м²');$('image').alt=room+' · '+label;
+ $('save').href=$('image').src=options[source][1];$('desc').textContent=options[source][2];
+ $('tour').href='./?room='+r;$('sources').replaceChildren();
+ options.forEach(([title],i)=>btn(title,()=>{source=i;show(current);$('sources').children[i].focus()},$('sources'),i===source))
+}
+$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1);$('close').onclick=()=>$('modal').close();
+$('modal').onkeydown=e=>{if(e.key==='ArrowRight')show(current+1);if(e.key==='ArrowLeft')show(current-1)};
+$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()};grid(0)
+</script></body></html>

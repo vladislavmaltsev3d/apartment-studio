@@ -4,7 +4,7 @@ import {GLTFLoader} from './GLTFLoader.js';
 import {createPhysics} from './physics.js';
 import {createGizmo} from './gizmo.js';
 import {createHighlight} from './highlight.js';
-import {illumination,addChannels} from './shading.js';
+import {illumination,addChannels} from './shading.js?v=22';
 import {assembly,adjust,extraBoxes} from './hardware.js';
 import {ikea,fetchIkea} from './ikea.js';
 import {catalog} from './catalog.js';
@@ -42,6 +42,10 @@ const lamps=[];for(const [x,y,h,i] of [[6,4.62,2.4,1.7],[8.46,4.98,2.35,1.5],[8.
  const l=new T.PointLight(0xfff0de,i,3.8,1.65);l.position.set(x,h,-y);l.userData.power=i;scene.add(l);lamps.push(l)
 }
 let light={az:116,el:40,cloud:24,power:100,local:100,gi:100},mode=1,walk=false,cam=mapCam,aim=target.clone(),yaw=.24,tilt=1.04,zoom=1,heading=0,pitch=-.095,roomIndex=0,dirty=true;
+// Broad daylight reflected off the reveals. Keep it independent of the interior dimmer.
+const windowLight=[[8.94,4.59,1.90,1.66],[.42,4.78,1.93,1.16],[.37,1.47,1.95,.87]].map(([x,y,z,flux])=>{
+ const l=new T.PointLight(0xfffcf6,0,3.98,1.37);l.position.set(x,z,-y);l.userData.flux=flux;scene.add(l);return l
+});
 const sceneItems=new Map(),paintable=new Map(),mats={},textures=new Map(),wallCache=new Map(),paint={},placed=new Map(),keys=new Set();
 let db,phy,selection=null,wall=null,tab='',drag=null,pending=null,history=[],future=[],frameOn=0,ready=false;
 const cut=[new T.Plane(V(0,-1,0),1.183)];
@@ -51,9 +55,11 @@ function relight(){
  sun.position.copy(target).addScaledVector(V(Math.sin(t)*Math.cos(e),Math.sin(e),-Math.cos(t)*Math.cos(e)),20);
  sun.color.set(0xffe6c6).lerp(new T.Color(0xfffaf4),clamp(.65*f+light.el/100,0,1));
  sun.intensity=(1-.93*f)*(walk?5.8:2.55)*light.power*.01;
+ windowLight.forEach((l,i)=>{l.intensity=walk&&(mode===2||i===0)?l.userData.flux*(.53+.66*Math.sin(e))*(1-.41*f)*light.power*.01:0;l.color.copy(sun.color).lerp(new T.Color(0xf3f8ff),.48+.38*f)});
  sun.shadow.radius=1+f*10;sun.shadow.blurSamples=6+Math.round(10*f);
  sky.intensity=(walk?.47:.79)+.48*f;scene.environmentIntensity=(walk?.245:.27)+.21*f;
  renderer.toneMappingExposure=walk?.965:.91;
+ for(const n of ['led','opal','fairy'])if(mats[n])mats[n].emissiveIntensity=db.mats[n].e*(n==='fairy'?.33:.66)*light.local*.01;
  lamps.forEach((l,i)=>l.intensity=walk&&mode&&(mode===2||i<7)?l.userData.power*(2.07+.39*f)*light.local*.01:0);
  dirty=true
 }
@@ -74,9 +80,14 @@ function texture(url,size=1){
 const jpg=n=>'./'+n+'.jpg';
 function materialLibrary(){
  for(const [name,s] of Object.entries(db.mats)){
- const m=new T.MeshStandardMaterial({color:'#'+s.h,roughness:s.r,metalness:s.m,side:T.DoubleSide});
+ const textile=s.t==='linen'||s.t==='boucle', lacquer=['china','screen','marble','nut','honeyGlass','parquet'].includes(name);
+ const Surface=textile||lacquer?T.MeshPhysicalMaterial:T.MeshStandardMaterial;
+ const m=new Surface({color:'#'+s.h,roughness:s.r,metalness:s.m,side:T.DoubleSide});
+ if(textile){m.sheen=s.t==='boucle'?.225:.16;m.sheenColor.copy(m.color).lerp(new T.Color(0xfaf5ef),.17);m.sheenRoughness=.65}
+ if(lacquer){m.clearcoat=['nut','parquet'].includes(name)?.09:.27;m.clearcoatRoughness=name==='screen'?.105:s.r*.72}
+
  if(s.t){m.map=texture(jpg(s.t));if(s.t!=='art'){m.bumpMap=m.map;m.bumpScale=['linen','boucle'].includes(s.t)?.0012:.00045}}
- if(s.e){m.emissive.copy(m.color);m.emissiveIntensity=s.e*.66}
+ if(s.e){m.emissive.copy(m.color);m.emissiveIntensity=s.e*(name==='fairy'?.33:.66)}
  if(['glass','voile'].includes(name)){m.transparent=true;m.opacity=name==='glass'?.13:.43;m.depthWrite=false;m.forceSinglePass=true}
  if(name==='mirror')m.roughness=.13;
  if(name==='cap'){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2}
@@ -323,10 +334,10 @@ function layers(){
  }
 }
 function rooms(){
- show('rooms','Камеры','<button id="overview" class="full soft">Вся квартира</button><h4>Прогулка</h4>'+views.map(([n,s],i)=>'<button data-room="'+i+'" class="list">'+n+'<small>'+s+'</small></button>').join(''));
+ show('rooms','Камеры','<button id="overview" class="full soft">Вся квартира</button><a class="tour" href="gallery.html" target="_blank" rel="noopener">Галерея · 18 ракурсов <span>↗</span></a><h4>Прогулка</h4>'+views.map(([n,s],i)=>'<button data-room="'+i+'" class="list">'+n+'<small>'+s+'</small></button>').join(''));
  $('overview').onclick=()=>home();$$('[data-room]').forEach(b=>b.onclick=()=>enter(+b.dataset.room))
 }
-function help(){show('help','Управление','<h4>Обзор</h4><p>Потяните свободное место для вращения. Правая кнопка или два пальца сдвигают план. Колесо и щипок меняют масштаб.</p><h4>В квартире</h4><p>Нажмите «Войти» или выберите комнату. Двигайтесь с помощью WASD или стрелок. Для поворота потяните фон. Наведите на дверь, ящик или духовку и нажмите на подсказку или фасад. Esc возвращает к плану.</p><h4>Предметы</h4><p>Потяните мебель в обзоре. При переносе Shift или колесо поднимают объект. Отпустите, чтобы он упал. R поворачивает на 15°. Стрелки перемещают по трём осям. Кольца вращают. После перемещения за стрелку предмет остаётся на высоте до нажатия «Опустить». Для переноса во время прогулки сначала выберите предмет.</p><h4>Отделка</h4><p>Нажмите на грань стены. Загрузите фото или созданный ИИ узор, задайте оттенок и размер повтора.</p><h4>Проект</h4><p>Сохранение создаёт JSON на вашем устройстве. Загруженные изображения и модели остаются в вашем браузере и JSON. Фото сохраняет кадр без интерфейса.</p>')}
+function help(){show('help','Управление','<a class="tour" href="gallery.html#download" target="_blank" rel="noopener">Скачать модели и рендеры <span>↗</span></a><h4>Обзор</h4><p>Потяните свободное место для вращения. Правая кнопка или два пальца сдвигают план. Колесо и щипок меняют масштаб.</p><h4>В квартире</h4><p>Нажмите «Войти» или выберите комнату. Двигайтесь с помощью WASD или стрелок. Для поворота потяните фон. Наведите на дверь, ящик или духовку и нажмите на подсказку или фасад. Esc возвращает к плану.</p><h4>Предметы</h4><p>Потяните мебель в обзоре. При переносе Shift или колесо поднимают объект. Отпустите, чтобы он упал. R поворачивает на 15°. Стрелки перемещают по трём осям. Кольца вращают. После перемещения за стрелку предмет остаётся на высоте до нажатия «Опустить». Для переноса во время прогулки сначала выберите предмет.</p><h4>Отделка</h4><p>Нажмите на грань стены. Загрузите фото или созданный ИИ узор, задайте оттенок и размер повтора.</p><h4>Проект</h4><p>Сохранение создаёт JSON на вашем устройстве. Загруженные изображения и модели остаются в вашем браузере и JSON. Фото сохраняет кадр без интерфейса.</p>')}
 function walls(w=wall){
  resetSelection();wall=w;
  if(!w){show('walls','Отделка стен','<p>Нажмите на поверхность стены или выберите помещение.</p><div id="roomlist"></div>');
@@ -577,7 +588,7 @@ function tick(t){
  requestAnimationFrame(tick)
 }
 async function start(){
- const [info,raw,engine]=await Promise.all([fetch('./scene.json').then(r=>r.json()),fetch('./mesh.bin').then(r=>r.arrayBuffer()),createPhysics()]);
+ const [info,raw,engine]=await Promise.all([fetch('./scene.json?v=22').then(r=>r.json()),fetch('./mesh.bin?v=22').then(r=>r.arrayBuffer()),createPhysics()]);
  phy=engine;db=info;$('status').textContent='Готовим материалы и физику';
  const buf=new Uint8Array(raw)[0]===31?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():raw;
  materialLibrary();addChannels(mats,()=>dirty=true);
@@ -586,6 +597,9 @@ async function start(){
   assembly(g,m,p=>buildMesh(buf,p));addScene(g,m)
  }
  const fixed=new T.Group();phy.add('foundation',fixed,[{c:[5.16,-.095,-3.69],s:[11.37,.19,8.2]},{c:[5.16,2.79,-3.69],s:[11.37,.18,8.2]},{c:[7.89,1.24,-7.85],s:[1.13,2.5,.04]}]);
- refresh(true);ready=true;draw();$('loading').hidden=true;requestAnimationFrame(tick);
+ const requested=new URLSearchParams(location.search).get('room');
+ const startRoom=requested!==null&&/^\d+$/.test(requested)&&Number(requested)<views.length?Number(requested):-1;
+ if(startRoom>=0)mode=2;
+ refresh(true);ready=true;if(startRoom>=0)enter(startRoom);draw();$('loading').hidden=true;requestAnimationFrame(tick);
 }
 start().catch(e=>{console.error(e);$('status').textContent='Ошибка загрузки. '+e.message});
